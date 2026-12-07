@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>シンプルキャラガチャ</title>
+  <style>
+    :root {
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+      min-height: 100vh;
+    }
+    .container {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border-radius: 20px;
+      padding: 24px 20px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    h1 {
+      text-align: center;
+      font-size: 1.4rem;
+      color: var(--primary);
+    }
+    .result-box {
+      background: linear-gradient(135deg, #eef2ff, #e0e7ff);
+      border: 2px dashed var(--primary);
+      border-radius: 16px;
+      min-height: 120px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      text-align: center;
+    }
+    .result-label {
+      font-size: 0.8rem;
+      color: #64748b;
+      margin-bottom: 6px;
+    }
+    .result-text {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: #1e1b4b;
+      word-break: break-all;
+    }
+    .pop {
+      animation: popAnim 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    @keyframes popAnim {
+      0% { transform: scale(0.6); opacity: 0.3; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    button {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.2s;
+    }
+    button:active { transform: scale(0.98); }
+    .btn-gacha {
+      background: var(--primary);
+      color: white;
+      font-size: 1.15rem;
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+    }
+    .btn-gacha:hover { background: var(--primary-hover); }
+    .btn-gacha:disabled { background: #94a3b8; cursor: not-allowed; }
+    .btn-sub {
+      background: #f1f5f9;
+      color: #334155;
+      font-size: 0.9rem;
+      padding: 10px;
+    }
+    .options {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      color: #475569;
+    }
+    label.checkbox {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    textarea {
+      width: 100%;
+      height: 150px;
+      padding: 12px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      font-size: 1rem;
+      resize: vertical;
+      font-family: inherit;
+    }
+    textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+    .section-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #475569;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-actions {
+      display: flex;
+      gap: 10px;
+      font-size: 0.8rem;
+    }
+    .section-actions a {
+      color: #6366f1;
+      text-decoration: none;
+    }
+    .save-status {
+      font-size: 0.75rem;
+      color: #10b981;
+      font-weight: 600;
+      margin-left: 6px;
+    }
+    .history {
+      font-size: 0.85rem;
+      color: #64748b;
+      background: #f8fafc;
+      padding: 10px 12px;
+      border-radius: 10px;
+      max-height: 100px;
+      overflow-y: auto;
+    }
+    .toast {
+      text-align: center;
+      font-size: 0.85rem;
+      color: #10b981;
+      font-weight: 700;
+      min-height: 1.2em;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>🎲 キャラ決めガチャ</h1>
+
+  <div class="result-box">
+    <div class="result-label" id="resultLabel">ボタンを押してスタート</div>
+    <div class="result-text" id="resultText">？？？</div>
+  </div>
+
+  <button class="btn-gacha" id="drawBtn" onclick="drawGacha()">ガチャを引く！</button>
+
+  <div class="options">
+    <label class="checkbox">
+      <input type="checkbox" id="noDuplicate"> 出たキャラをリストから除外
+    </label>
+    <span id="remainCount">残り: 0</span>
+  </div>
+
+  <div>
+    <div class="section-title">
+      <span>キャラクター一覧<span class="save-status" id="saveStatus"></span></span>
+      <div class="section-actions">
+        <a href="javascript:void(0)" onclick="restoreList()">リスト復元</a>
+        <a href="javascript:void(0)" onclick="resetHistory()">履歴リセット</a>
+      </div>
+    </div>
+    <textarea id="charInput" placeholder="例：&#10;勇者&#10;魔法使い&#10;戦士&#10;僧侶"></textarea>
+  </div>
+
+  <button class="btn-sub" onclick="shareList()">🔗 このリストの共有URLをコピー</button>
+  <div class="toast" id="toast"></div>
+
+  <div class="history" id="historyBox">履歴：まだ引いていません</div>
+</div>
+
+<script>
+  const STORAGE_KEY = 'simple_gacha_char_list';
+  const DEFAULT_LIST = "勇者\n魔法使い\n戦士\n僧侶\n遊び人";
+
+  const charInput = document.getElementById('charInput');
+  const resultText = document.getElementById('resultText');
+  const resultLabel = document.getElementById('resultLabel');
+  const drawBtn = document.getElementById('drawBtn');
+  const noDuplicate = document.getElementById('noDuplicate');
+  const remainCount = document.getElementById('remainCount');
+  const historyBox = document.getElementById('historyBox');
+  const toast = document.getElementById('toast');
+  const saveStatus = document.getElementById('saveStatus');
+
+  let drawnHistory = [];
+  let masterList = DEFAULT_LIST;
+  let saveTimer = null;
+
+  function saveToStorage(value) {
+    try {
+      localStorage.setItem(STORAGE_KEY, value);
+    } catch (e) {
+      // シークレットモード等で保存できない場合は無視
+    }
+  }
+
+  function loadFromStorage() {
+    try {
+      return localStorage.getItem(STORAGE_KEY);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // 初期読み込み（優先順位：共有URL → 保存済みリスト → サンプル）
+  window.onload = () => {
+    const params = new URLSearchParams(window.location.search);
+    const listParam = params.get('list');
+    const savedList = loadFromStorage();
+
+    if (listParam !== null) {
+      charInput.value = listParam;
+      masterList = listParam;
+    } else if (savedList !== null) {
+      charInput.value = savedList;
+      masterList = savedList;
+    } else {
+      charInput.value = DEFAULT_LIST;
+      masterList = DEFAULT_LIST;
+    }
+    updateCount();
+  };
+
+  // 手入力されたら自動保存
+  charInput.addEventListener('input', () => {
+    masterList = charInput.value;
+    saveToStorage(charInput.value);
+    updateCount();
+
+    saveStatus.textContent = '保存済み';
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      saveStatus.textContent = '';
+    }, 1500);
+  });
+
+  function getCharList() {
+    return charInput.value
+      .split('\n')
+      .map(s => s.trim())
+      .filter(s => s !== '');
+  }
+
+  function updateCount() {
+    remainCount.textContent = `残り: ${getCharList().length}`;
+  }
+
+  function drawGacha() {
+    const list = getCharList();
+    if (list.length === 0) {
+      alert('キャラクターを1つ以上入力してください！');
+      return;
+    }
+
+    drawBtn.disabled = true;
+    resultLabel.textContent = '抽選中...';
+    resultText.classList.remove('pop');
+
+    let count = 0;
+    const shuffleInterval = setInterval(() => {
+      const randomTemp = list[Math.floor(Math.random() * list.length)];
+      resultText.textContent = randomTemp;
+      count++;
+      if (count > 12) {
+        clearInterval(shuffleInterval);
+        finalizeDraw(list);
+      }
+    }, 55);
+  }
+
+  function finalizeDraw(list) {
+    const chosenIndex = Math.floor(Math.random() * list.length);
+    const chosen = list[chosenIndex];
+
+    resultLabel.textContent = '決定！';
+    resultText.textContent = chosen;
+    resultText.classList.add('pop');
+
+    drawnHistory.unshift(chosen);
+    historyBox.textContent = '履歴：' + drawnHistory.join(' → ');
+
+    if (noDuplicate.checked) {
+      list.splice(chosenIndex, 1);
+      charInput.value = list.join('\n');
+      updateCount();
+    }
+
+    drawBtn.disabled = false;
+  }
+
+  function restoreList() {
+    charInput.value = masterList;
+    updateCount();
+    showToast('除外前のリストに戻しました');
+  }
+
+  function resetHistory() {
+    drawnHistory = [];
+    historyBox.textContent = '履歴：まだ引いていません';
+    resultLabel.textContent = 'ボタンを押してスタート';
+    resultText.textContent = '？？？';
+  }
+
+  function showToast(message) {
+    toast.textContent = message;
+    setTimeout(() => {
+      if (toast.textContent === message) {
+        toast.textContent = '';
+      }
+    }, 3000);
+  }
+
+  function shareList() {
+    const baseUrl = window.location.origin + window.location.pathname;
+    const encoded = encodeURIComponent(charInput.value.trim());
+    const shareUrl = `${baseUrl}?list=${encoded}`;
+
+    navigator.clipboard.writeText(shareUrl).then(() => {
+      showToast('共有URLをコピーしました！友達に送ってください');
+    }).catch(() => {
+      prompt('以下のURLをコピーして共有してください', shareUrl);
+    });
+  }
+</script>
+
+</body>
+</html>
